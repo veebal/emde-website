@@ -33,6 +33,23 @@ function logpred_t(y, nu, m, s2)
 end
 
 """
+    weight_kappa(c)
+
+Consistency factor of the weight w(u) = 1 / (1 + u^2 / c^2): E[w u^2] / E[w] under u ~ N(0, 1).
+The weighted residual sum of squares estimates kappa * sigma^2 for Gaussian residuals, so the
+posterior scale is divided by kappa (the Huber-type correction). Returns 1 for c = Inf.
+"""
+function weight_kappa(c)
+    isfinite(c) || return 1.0
+    h = 1e-3; sw = 0.0; swu = 0.0
+    for u in -12:h:12
+        phi = exp(-u^2 / 2); w = 1 / (1 + u^2 / c^2)
+        sw += w * phi; swu += w * u^2 * phi
+    end
+    swu / sw
+end
+
+"""
     bocpd(y, X, prior; prune = 1e-10, ks = [4, 8, 13, 26, 52], c = Inf)
 
 Run the filter. With finite `c` the likelihood of each observation under a run is raised to
@@ -62,6 +79,7 @@ function bocpd(y::AbstractVector{<:Real}, X::AbstractMatrix{<:Real}, prior::BOCP
     r_map = zeros(Int, T); r_mean = zeros(T); start_map = zeros(Int, T)
     beta_out = zeros(T, p); s2_out = zeros(T); logpred = zeros(T)
     xt = zeros(p)
+    kap = weight_kappa(c)
     for t in 1:T
         xt .= X[t, :]; yt = y[t]
         nr = length(runlen)
@@ -77,10 +95,17 @@ function bocpd(y::AbstractVector{<:Real}, X::AbstractMatrix{<:Real}, prior::BOCP
             bn = prior.b0 + 0.5 * (yty[i] + q0 - dot(mun, Ln * mun))
             bn = max(bn, 1e-12)
             v = ch \ xt
-            s2 = bn / an * (1 + dot(xt, v))
+            s2 = bn / an * (1 + dot(xt, v)) / kap                       # kappa-corrected predictive scale
             lp[i] = logpred_t(yt, 2an, dot(xt, mun), s2)
-            post_mu[i] = mun; post_s2[i] = an > 1 ? bn / (an - 1) : bn / an
-            isfinite(c) && (wt[i] = 1 / (1 + (yt - dot(xt, mun))^2 / (c^2 * s2)))   # score-matching weight on the run's own predictive
+            post_mu[i] = mun; post_s2[i] = (an > 1 ? bn / (an - 1) : bn / an) / kap
+            if isfinite(c)
+                # score-matching weight on the run's own predictive; it tempers the surprise term of the
+                # log predictive (its value below the mode), which bounds the influence of one week on the
+                # run-length posterior and leaves the scale term, which is what favours a tight run, intact
+                wt[i] = 1 / (1 + (yt - dot(xt, mun))^2 / (c^2 * s2))
+                lp0 = logpred_t(0.0, 2an, 0.0, s2)
+                lp[i] = lp0 + wt[i] * (lp[i] - lp0)
+            end
         end
         # joint for growth and change
         lj = logw .+ lp                       # log P(r_{t-1}, y_1:t)

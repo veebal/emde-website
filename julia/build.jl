@@ -319,7 +319,8 @@ end
 let site = string(get(cfg, "site_url", "")), base = isempty(site) ? "." : rstrip(site, '/'), maxn = 100
     mkpath(joinpath(ROOT, "feeds"))
     page(iso3) = "$base/countries/$iso3/index.html"
-    a = query(db, "SELECT a.*, c.iso3, c.name FROM alerts a JOIN countries c ON c.ccy = a.ccy ORDER BY a.date DESC, c.iso3 LIMIT ?", (maxn,))
+    # currencies whose published series has ended are not monitored: their alerts are left out of the feed
+    a = query(db, "SELECT a.*, c.iso3, c.name FROM alerts a JOIN countries c ON c.ccy = a.ccy WHERE a.ccy NOT IN (SELECT ccy FROM status WHERE build_id = ? AND status = 'Data ended') ORDER BY a.date DESC, c.iso3 LIMIT ?", (build_id, maxn))
     ea = map(eachrow(a)) do r
         if r.rule == "variance"
             vword = r.direction == "fall" ? "fell" : "rose"; vband = r.direction == "fall" ? "narrowed" : "widened"

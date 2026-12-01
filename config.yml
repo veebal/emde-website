@@ -104,7 +104,9 @@ bocpd:
     persist: 2            # ... for this many consecutive weeks;
     refractory: 26        # at most one alert per this many weeks
   dsm:
-    c: 2.0                # likelihood weight 1 / (1 + (u/c)^2) on the standardised one-step residual u (robust engine)
+    c: null               # null = unweighted Gaussian likelihood (deployed). A number c switches on the weighted
+                          # likelihood 1 / (1 + (u/c)^2) on the standardised one-step residual u; it is not deployed
+                          # because it loses detection of moderate regime changes (lab: 49% against 63% at c = 5).
   variance:               # two-sided CUSUM e-detector on the squared standardised one-step residual
     rho: 3.0              # alternative variance ratio: a fall to v/rho or a rise to rho*v
     alpha: 0.001923       # 1/520: average run length to a false alarm of at least ten years per direction

@@ -142,7 +142,7 @@ plot_map <- function(status, k, logo) {
 map_legend <- function() {
   paste0('<div class="status-legend">',
          paste(sprintf('<span class="status-badge %s">%s</span>', c("status-new", "status-variance", "status-likely", "status-stable", "status-ended"),
-                       c("New regime: a probability alert fired within the last 26 weeks", "Variance change: only a variance alert fired within the last 26 weeks", "Change likely: probability above the threshold, alert not yet confirmed", "Stable", "Data ended: the published series stops more than a year ago")), collapse = ""),
+                       c("New regime: a probability alert fired within the last 26 weeks", "Variance change: only a variance alert fired within the last 26 weeks", "Change likely: probability above the threshold, alert not yet confirmed", "Stable", "Data ended: the BIS no longer publishes a daily rate; not monitored")), collapse = ""),
          '</div>')
 }
 
@@ -183,7 +183,7 @@ revisions_table <- function(r, with_country = TRUE) {
 # st: one row of status_all(); alerts: alerts_ccy()
 status_text <- function(st, alerts, bc) {
   if (!nrow(st) || st$status == "Not available") return("The online filter is not available for this currency.")
-  if (st$status == "Data ended") return(sprintf("%s The published series for this currency ends on %s; the results below stop there.", status_badge(st$status), format(st$last_obs)))
+  if (st$status == "Data ended") return(sprintf("%s The BIS stopped publishing a daily exchange rate for this currency on %s. It is no longer monitored and raises no alerts; the dating and the filter below are historical and stop at that date.", status_badge(st$status), format(st$last_obs)))
   k <- bc$alert$k
   base <- sprintf("%s The dated regime in force began on %s. On %s the probability that a new regime began within the previous %d weeks was %.2f",
                   status_badge(st$status), format(st$regime_since), format(st$last_obs), k, st$p_change_26)

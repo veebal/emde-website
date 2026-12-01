@@ -33,7 +33,7 @@ plot_map(st, k, "XKDRORGFILES/XKDR_Logomark_RGB_Full_Colour.png")
 #| echo: false
 #| results: asis
 cat(map_legend())
-cat(sprintf("\n\nData to %s. %d countries: %d with a new regime, %d with a change in variance only, %d where a change is likely, %d stable, %d whose published series has ended.\n", format(as.Date(B$data_end)), nrow(st), n_new, n_var, n_likely, n_stable, n_ended))
+cat(sprintf("\n\nData to %s. %d countries: %d with a new regime, %d with a change in variance only, %d where a change is likely, %d stable, %d whose published series has ended and which are no longer monitored.\n", format(as.Date(B$data_end)), nrow(st), n_new, n_var, n_likely, n_stable, n_ended))
 ```
 
 ## Status of every currency

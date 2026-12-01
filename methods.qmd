@@ -47,15 +47,9 @@ $$
 
 where $\pi(y_t \mid r)$ is the predictive density under a run of length $r$. The quantity shown on every country page is $P(r_t < k \mid y_{1:t})$, the probability that the current regime is younger than $k = 26$ weeks. Posterior-mean basket weights are the mixture over run lengths of the $\mu_n$.
 
-### The likelihood weight
+### Heavy tails
 
-Weekly currency returns have heavy tails, and under the conjugate update a single extreme week carries full weight: it can move the coefficients of every run at once and lift the probability of a change on its own. The site therefore uses a weighted update in the manner of generalised Bayesian inference [@bissiri2016general; @altamirano2023robust]. Let $u$ be the standardised residual of the week's observation under a run's own Student-$t$ predictive, the distance between the observation and the predictive location divided by the predictive scale. The observation enters that run's sufficient statistics with the weight
-
-$$
-w(u) = \frac{1}{1 + (u/c)^2}, \qquad c = 2,
-$$
-
-so that an observation two predictive scales from its expected value counts as half an observation and one six scales away as a tenth. The run-length recursion itself is unchanged: the predictive density that compares runs is computed before the weight is applied, so the evidence for a change still accumulates, but it has to come from several weeks rather than one. The weight is the same for every currency and every run, and nothing reported for week $t$ uses data after $t$.
+Weekly currency returns have heavy tails, and under the conjugate update a single extreme week can lift the probability of a change on its own. The site nonetheless uses the plain Gaussian likelihood. We tested a weighted update in the manner of generalised Bayesian inference [@bissiri2016general; @altamirano2023robust], in which each week enters a run's update with the weight $w(u) = 1/(1 + (u/c)^2)$, $u$ the week's standardised residual under that run's own predictive. On the dated regimes of all countries the weighted filter detected fewer of the dated breaks than the unweighted one at every value of $c$ we tried (49 against 63 per cent at $c = 5$, the least aggressive setting tested), because a change of regime in weekly data is a run of moderately surprising weeks, and those are the weeks the weight discounts. Isolated extreme weeks are handled instead by the alert rule, which requires the probability to stay above the threshold for two consecutive weeks, and by the cap in the variance alert below.
 
 The hyperparameters $\mu_0$, $\Lambda_0$, $a_0$, $b_0$ and $\lambda$ are fixed numbers, set once from the pooled dated regimes of all countries: the prior mean and spread of the coefficients are their pooled median and median absolute deviation, the prior on $\sigma^2$ has its mean at the pooled median of the regime variances, and $\lambda$ is the mean dated regime length. They are not re-estimated at build time. Nothing reported for week $t$ uses data after $t$, so the probabilities shown are never revised; new data only extend the series.
 
@@ -69,7 +63,11 @@ The run-length posterior responds to a change in the basket weights more readily
 
 ### Statuses
 
-A country's status on the home page is "New regime" if a probability alert fired within the last 26 weeks; "Variance change" if only a variance alert fired within the last 26 weeks; "Change likely" if the probability is above the threshold but the spell is not yet complete; "Stable" otherwise; "Data ended" if the published series stops more than a year before the newest data on the site; and "Not available" if the filter could not be run for that currency.
+A country's status on the home page is "New regime" if a probability alert fired within the last 26 weeks; "Variance change" if only a variance alert fired within the last 26 weeks; "Change likely" if the probability is above the threshold but the spell is not yet complete; "Stable" otherwise; "Data ended" if the published series stops more than a year before the newest data on the site (see below); and "Not available" if the filter could not be run for that currency.
+
+## Discontinued series
+
+The site uses the daily exchange rates published by the Bank for International Settlements. For some currencies the BIS has stopped publishing a daily series. When a currency's series ends more than a year before the newest data on the site, it is marked "Data ended", shown in grey on the map, and dropped from live monitoring: it raises no new alerts and its earlier alerts are left out of the alerts feed. Its dated regimes and filter output up to the last published observation stay on its country page as a historical record. A currency returns to live monitoring if a daily series becomes available again.
 
 ## Why the fluctuation-test monitor is not used
 
